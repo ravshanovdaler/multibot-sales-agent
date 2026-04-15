@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+sqlalchemy[asyncio]
+asyncpg
+alembic
+passlib[argon2]
+python-multipart
+python-jose[cryptography]
+aiogram
+requests
+python-docx
+pypdf
+pydantic-settings
+pgvector
+python-dotenv
+argon2-cffi
