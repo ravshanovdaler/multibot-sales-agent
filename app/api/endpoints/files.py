@@ -51,3 +51,26 @@ async def upload_file(
     background_tasks.add_task(process_document, db_doc.id, current_user.id)
     
     return {"id": db_doc.id, "filename": db_doc.filename, "status": "processing"}
+
+@router.delete("/{file_id}")
+async def delete_file(
+    file_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    result = await db.execute(
+        select(Document).where(Document.id == file_id, Document.owner_id == current_user.id)
+    )
+    db_doc = result.scalars().first()
+    if not db_doc:
+        raise HTTPException(status_code=404, detail="File not found")
+    
+    # Delete from filesystem
+    if os.path.exists(db_doc.file_path):
+        os.remove(db_doc.file_path)
+    
+    # Delete from database (cascade will handle chunks)
+    await db.delete(db_doc)
+    await db.commit()
+    
+    return {"status": "deleted", "id": file_id}

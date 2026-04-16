@@ -15,6 +15,7 @@ class User(Base):
 
     bots: Mapped[List["TelegramBot"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
     documents: Mapped[List["Document"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
+    knowledge: Mapped[List["Knowledge"]] = relationship(back_populates="owner", cascade="all, delete-orphan")
 
 
 class TelegramBot(Base):
@@ -50,3 +51,15 @@ class DocumentChunk(Base):
     embedding: Mapped[Vector] = mapped_column(Vector(768)) 
 
     document: Mapped["Document"] = relationship(back_populates="chunks")
+
+
+class Knowledge(Base):
+    __tablename__ = "knowledge"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    title: Mapped[str] = mapped_column(String(255))
+    content: Mapped[str] = mapped_column(Text)
+    embedding: Mapped[Vector] = mapped_column(Vector(768))
+
+    owner: Mapped["User"] = relationship(back_populates="knowledge")

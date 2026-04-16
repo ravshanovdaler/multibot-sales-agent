@@ -7,7 +7,7 @@ from app.db.base import get_db
 from app.db.models import User
 from app.core import security
 from app.core.config import settings
-from app.api.schemas import UserCreate, UserResponse, Token, TokenData
+from app.api.schemas import UserCreate, UserResponse, Token, TokenData, UserUpdate
 
 router = APIRouter()
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
@@ -63,3 +63,36 @@ async def login(form_data: OAuth2PasswordRequestForm = Depends(), db: AsyncSessi
     
     access_token = security.create_access_token(data={"sub": user.username})
     return {"access_token": access_token, "token_type": "bearer"}
+
+@router.patch("/me", response_model=UserResponse)
+async def patch_user(
+    user_in: UserUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    update_data = user_in.model_dump(exclude_unset=True)
+    if "password" in update_data:
+        update_data["password_hash"] = security.get_password_hash(update_data.pop("password"))
+    
+    for field, value in update_data.items():
+        setattr(current_user, field, value)
+    
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+@router.delete("/me")
+async def delete_user(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    await db.delete(current_user)
+    await db.commit()
+    return {"status": "user deleted"}
+
+@router.post("/logout")
+async def logout(current_user: User = Depends(get_current_user)):
+    # In a stateless JWT setup, logout is primarily handled by the client 
+    # (discarding the token). For a more robust solution, one could implement 
+    # a token blacklist here.
+    return {"status": "successfully logged out"}
